@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PortGuard - Real Network Security Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-primary: #0f0f23;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --accent: #0066ff;
+            --accent-hover: #0052cc;
+            --success: #00ff88;
+            --warning: #ffaa00;
+            --danger: #ff4444;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b8c1;
+            --border: #2a2a4a;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .navbar {
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        
+        .shield-icon {
+            margin-right: 0.5rem;
+            filter: drop-shadow(0 0 10px var(--accent));
+        }
+        
+        .status-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-connected { background: var(--success); }
+        .status-disconnected { background: var(--danger); }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 102, 255, 0.3);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #00cc6a);
+            color: var(--bg-primary);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #cc2222);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning), #cc8800);
+            color: var(--bg-primary);
+        }
+        
+        .main-container {
+            padding: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, var(--bg-card), rgba(22, 33, 62, 0.8));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+        }
+        
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-icon {
+            font-size: 2rem;
+            opacity: 0.7;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .tabs {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .tab-nav {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .tab-button {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .tab-button.active {
+            color: var(--accent);
+            background: rgba(0, 102, 255, 0.1);
+        }
+        
+        .tab-button.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent);
+        }
+        
+        .tab-content {
+            padding: 2rem;
+            min-height: 500px;
+        }
+        
+        .tab-pane {
+            display: none;
+        }
+        
+        .tab-pane.active {
+            display: block;
+        }
+        
+        .table-container {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table th {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--accent);
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .table td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(42, 42, 74, 0.5);
+        }
+        
+        .table tr:hover {
+            background: rgba(0, 102, 255, 0.05);
+        }
+        
+        .threat-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .threat-safe {
+            background: rgba(0, 255, 136, 0.2);
+            color: var(--success);
+        }
+        
+        .threat-suspicious {
+            background: rgba(255, 170, 0, 0.2);
+            color: var(--warning);
+        }
+        
+        .threat-malicious {
+            background: rgba(255, 68, 68, 0.2);
+            color: var(--danger);
+            animation: pulse-danger 2s infinite;
+        }
+        
+        @keyframes pulse-danger {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+        }
+        
+        .defense-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        
+        .defense-card {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .input {
+            flex: 1;
+            padding: 0.75rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+        }
+        
+        .input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(0, 102, 255, 0.2);
+        }
+        
+        .log-container {
+            max-height: 300px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+            padding: 1rem;
+            border: 1px solid var(--border);
+        }
+        
+        .log-entry {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(42, 42, 74, 0.3);
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+        
+        .timestamp {
+            color: var(--text-secondary);
+            margin-right: 1rem;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+        
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--text-secondary);
+            border-top: 2px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 0.5rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            border: 1px solid;
+        }
+        
+        .alert-success {
+            background: rgba(0, 255, 136, 0.1);
+            border-color: var(--success);
+            color: var(--success);
+        }
+        
+        .alert-danger {
+            background: rgba(255, 68, 68, 0.1);
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+        
+        .alert-warning {
+            background: rgba(255, 170, 0, 0.1);
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+        
+        .threat-card {
+            background: rgba(255, 68, 68, 0.1);
+            border: 1px solid var(--danger);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .threat-card h4 {
+            color: var(--danger);
+            margin-bottom: 0.5rem;
+        }
+        
+        .threat-details {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+        
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 1rem;
+            }
+            
+            .main-container {
+                padding: 1rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .defense-panel {
+                grid-template-columns: 1fr;
+            }
+            
+            .tab-nav {
+                flex-wrap: wrap;
+            }
+            
+            .tab-button {
+                min-width: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="logo">
+            <span class="shield-icon">🛡️</span>
+            PortGuard - Real Network Monitor
+        </div>
+        <div class="status-controls">
+            <div class="status-indicator">
+                <div class="status-dot status-disconnected" id="statusDot"></div>
+                <span id="statusText">Disconnected</span>
+            </div>
+            <button class="btn btn-primary" id="scanBtn" onclick="toggleMonitoring()">
+                <span>🔍</span>
+                Start Monitoring
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div>
+                        <div class="stat-value" id="openPorts">0</div>
+                        <div class="stat-label">Open Ports</div>
+                    </div>
+                    <div class="stat-icon">🚪</div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div>
+                        <div class="stat-value" id="activeConnections">0</div>
+                        <div class="stat-label">Active Connections</div>
+                    </div>
+                    <div class="stat-icon">🌐</div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div>
+                        <div class="stat-value" id="suspiciousCount">0</div>
+                        <div class="stat-label">Suspicious</div>
+                    </div>
+                    <div class="stat-icon">⚠️</div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div>
+                        <div class="stat-value" id="maliciousCount">0</div>
+                        <div class="stat-label">Malicious</div>
+                    </div>
+                    <div class="stat-icon">☠️</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab-nav">
+                <button class="tab-button active" onclick="switchTab('ports')">
+                    🚪 Open Ports
+                </button>
+                <button class="tab-button" onclick="switchTab('connections')">
+                    🌐 Connections
+                </button>
+                <button class="tab-button" onclick="switchTab('threats')">
+                    ⚠️ Threats
+                </button>
+                <button class="tab-button" onclick="switchTab('defense')">
+                    🛡️ Defense
+                </button>
+            </div>
+
+            <div class="tab-content">
+                <!-- Ports Tab -->
+                <div class="tab-pane active" id="portsTab">
+                    <h3>Open Ports</h3>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Port</th>
+                                    <th>Protocol</th>
+                                    <th>Service</th>
+                                    <th>Process</th>
+                                    <th>PID</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="portsTableBody">
+                                <tr>
+                                    <td colspan="7" class="loading">
+                                        <div class="spinner"></div>
+                                        Start monitoring to see real port data...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Connections Tab -->
+                <div class="tab-pane" id="connectionsTab">
+                    <h3>Active Network Connections</h3>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Local Address</th>
+                                    <th>Remote Address</th>
+                                    <th>Status</th>
+                                    <th>Protocol</th>
+                                    <th>Process</th>
+                                    <th>PID</th>
+                                    <th>Threat Level</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="connectionsTableBody">
+                                <tr>
+                                    <td colspan="8" class="loading">
+                                        <div class="spinner"></div>
+                                        Start monitoring to see real connections...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Threats Tab -->
+                <div class="tab-pane" id="threatsTab">
+                    <h3>Detected Threats</h3>
+                    <div id="threatsContainer">
+                        <div class="loading">
+                            <div style="text-align: center; opacity: 0.6;">
+                                🛡️<br>
+                                No threats detected<br>
+                                <small>System is secure</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Defense Tab -->
+                <div class="tab-pane" id="defenseTab">
+                    <h3>Defense Controls</h3>
+                    <div class="defense-panel">
+                        <div class="defense-card">
+                            <h4>IP Blocking</h4>
+                            <div class="input-group">
+                                <input type="text" class="input" id="blockIpInput" placeholder="Enter IP address">
+                                <button class="btn btn-danger btn-sm" onclick="blockIP()">Block IP</button>
+                            </div>
+                            
+                            <h4>Whitelist Management</h4>
+                            <div class="input-group">
+                                <input type="text" class="input" id="whitelistInput" placeholder="Enter IP address">
+                                <button class="btn btn-success btn-sm" onclick="addToWhitelist()">Add to Whitelist</button>
+                            </div>
+                            
+                            <button class="btn btn-warning" onclick="cleanupRules()">
+                                🧹 Cleanup All Rules
+                            </button>
+                        </div>
+                        
+                        <div class="defense-card">
+                            <h4>Defense Log</h4>
+                            <div class="log-container" id="defenseLog">
+                                <div class="log-entry">
+                                    <span class="timestamp">[System Ready]</span>
+                                    PortGuard real-time monitoring system initialized
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let isMonitoring = false;
+        let socket = null;
+        let currentData = {
+            ports: [],
+            connections: [],
+            threats: []
+        };
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Remove active class from all tab buttons and panes
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+            
+            // Add active class to selected tab
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+        }
+
+        // Toggle monitoring
+        function toggleMonitoring() {
+            const btn = document.getElementById('scanBtn');
+            
+            if (!isMonitoring) {
+                startMonitoring();
+            } else {
+                stopMonitoring();
+            }
+        }
+
+        // Start monitoring with real data
+        function startMonitoring() {
+            if (isMonitoring) return;
+            
+            isMonitoring = true;
+            const btn = document.getElementById('scanBtn');
+            btn.innerHTML = '<span>⏹️</span> Stop Monitoring';
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-danger');
+            
+            updateStatus('connected', 'Monitoring Active');
+            addDefenseLog('🔍 Real-time monitoring started');
+            
+            // Connect to WebSocket
+            connectWebSocket();
+            
+            // Start polling for data
+            fetchRealData();
+            setInterval(fetchRealData, 2000);
+        }
+
+        // Stop monitoring
+        function stopMonitoring() {
+            isMonitoring = false;
+            const btn = document.getElementById('scanBtn');
+            btn.innerHTML = '<span>🔍</span> Start Monitoring';
+            btn.classList.remove('btn-danger');
+            btn.classList.add('btn-primary');
+            
+            updateStatus('disconnected', 'System Idle');
+            addDefenseLog('⏹️ Real-time monitoring stopped');
+            
+            if (socket) {
+                socket.close();
+                socket = null;
+            }
+        }
+
+        // Connect to WebSocket
+        function connectWebSocket() {
+            try {
+                socket = new WebSocket('ws://localhost:5000');
+                
+                socket.onopen = function() {
+                    addDefenseLog('📡 WebSocket connected');
+                };
+                
+                socket.onmessage = function(event) {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'threats_detected') {
+                        updateThreatsDisplay(data.threats);
+                    }
+                };
+                
+                socket.onclose = function() {
+                    addDefenseLog('📡 WebSocket disconnected');
+                };
+                
+                socket.onerror = function(error) {
+                    addDefenseLog('❌ WebSocket error: ' + error);
+                };
+            } catch (error) {
+                console.error('WebSocket connection failed:', error);
+            }
+        }
+
+        // Fetch real data from API
+        async function fetchRealData() {
+            if (!isMonitoring) return;
+            
+            try {
+                // Fetch ports data
+                const portsResponse = await fetch('/api/ports');
+                const portsData = await portsResponse.json();
+                currentData.ports = portsData;
+                updatePortsTable();
+                
+                // Fetch connections data
+                const connectionsResponse = await fetch('/api/connections');
+                const connectionsData = await connectionsResponse.json();
+                currentData.connections = connectionsData;
+                updateConnectionsTable();
+                
+                // Update statistics
+                updateStats();
+                
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                addDefenseLog('❌ Error fetching real data: ' + error.message);
+            }
+        }
+
+        // Update system status
+        function updateStatus(status, text) {
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            
+            statusDot.className = `status-dot status-${status}`;
+            statusText.textContent = text;
+        }
+
+        // Update ports table with real data
+        function updatePortsTable() {
+            const tbody = document.getElementById('portsTableBody');
+            
+            if (currentData.ports.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="loading">
+                            <div class="spinner"></div>
+                            No open ports detected...
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = currentData.ports.map(port => `
+                <tr>
+                    <td style="font-family: monospace; font-weight: bold; color: var(--warning);">${port.port}</td>
+                    <td>${port.protocol}</td>
+                    <td>${port.service_name}</td>
+                    <td style="font-family: monospace; background: rgba(0,0,0,0.3); padding: 0.2rem 0.4rem; border-radius: 4px;">${port.process_name}</td>
+                    <td>${port.pid || 'N/A'}</td>
+                    <td>
+                        <span class="threat-indicator ${port.port >= 1024 ? 'threat-safe' : 'threat-suspicious'}">
+                            ${port.port >= 1024 ? '✅ Safe' : '⚠️ System'}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-warning btn-sm" onclick="quarantinePort(${port.port}, '${port.protocol}')">Quarantine</button>
+                            <button class="btn btn-info btn-sm" onclick="showProcessInfo(${port.pid})">Info</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Update connections table with real data
+        function updateConnectionsTable() {
+            const tbody = document.getElementById('connectionsTableBody');
+            
+            if (currentData.connections.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="loading">
+                            <div class="spinner"></div>
+                            No active connections...
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = currentData.connections.map(conn => {
+                const threatLevel = conn.threat_level || 0;
+                let threatClass = 'threat-safe';
+                let threatText = '✅ Safe';
+                
+                if (threatLevel === 1) {
+                    threatClass = 'threat-suspicious';
+                    threatText = '⚠️ Suspicious';
+                } else if (threatLevel >= 2) {
+                    threatClass = 'threat-malicious';
+                    threatText = '🔴 Malicious';
+                }
+                
+                return `
+                    <tr>
+                        <td style="font-family: monospace; color: var(--info);">${conn.local_ip}:${conn.local_port}</td>
+                        <td style="font-family: monospace; color: var(--info);">${conn.remote_ip}:${conn.remote_port}</td>
+                        <td>
+                            <span class="badge bg-${conn.status === 'ESTABLISHED' ? 'success' : conn.status === 'LISTEN' ? 'info' : 'secondary'}">
+                                ${conn.status}
+                            </span>
+                        </td>
+                        <td>${conn.protocol}</td>
+                        <td style="font-family: monospace; background: rgba(0,0,0,0.3); padding: 0.2rem 0.4rem; border-radius: 4px;">${conn.process_name}</td>
+                        <td>${conn.pid || 'N/A'}</td>
+                        <td>
+                            <span class="threat-indicator ${threatClass}">
+                                ${threatText}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                ${threatLevel >= 1 ? `<button class="btn btn-danger btn-sm" onclick="blockConnectionIP('${conn.remote_ip}')">Block</button>` : ''}
+                                <button class="btn btn-info btn-sm" onclick="showConnectionDetails('${conn.remote_ip}', '${conn.process_name}')">Details</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Update threats display
+        function updateThreatsDisplay(threats) {
+            const container = document.getElementById('threatsContainer');
+            
+            if (!threats || threats.length === 0) {
+                container.innerHTML = `
+                    <div class="loading">
+                        <div style="text-align: center; opacity: 0.6;">
+                            🛡️<br>
+                            No threats detected<br>
+                            <small>System is secure</small>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = threats.map(threat => `
+                <div class="threat-card">
+                    <h4>${threat.type || 'Suspicious Activity'} - ${threat.severity || 'Medium'} Risk</h4>
+                    <div class="threat-details">
+                        <strong>Details:</strong> ${threat.details || 'Suspicious network activity detected'}<br>
+                        <strong>Source:</strong> ${threat.source || 'Unknown'}<br>
+                        <strong>Target:</strong> ${threat.target || 'Local System'}<br>
+                        <strong>Process:</strong> ${threat.process || 'Unknown'}<br>
+                        <strong>Time:</strong> ${threat.timestamp || new Date().toLocaleTimeString()}
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn btn-danger btn-sm" onclick="showThreatDetails(${JSON.stringify(threat).replace(/"/g, '"')})">
+                            🔍 Investigate
+                        </button>
+                        ${threat.ip ? `<button class="btn btn-danger btn-sm" onclick="blockThreatIP('${threat.ip}')">🚫 Block IP</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('openPorts').textContent = currentData.ports.length;
+            document.getElementById('activeConnections').textContent = currentData.connections.length;
+            
+            const suspicious = currentData.connections.filter(conn => conn.threat_level === 1).length;
+            const malicious = currentData.connections.filter(conn => conn.threat_level >= 2).length;
+            
+            document.getElementById('suspiciousCount').textContent = suspicious;
+            document.getElementById('maliciousCount').textContent = malicious;
+        }
+
+        // Defense functions
+        async function blockIP() {
+            const input = document.getElementById('blockIpInput');
+            const ip = input.value.trim();
+            
+            if (!ip) {
+                alert('Please enter an IP address');
+                return;
+            }
+            
+            if (!isValidIP(ip)) {
+                alert('Please enter a valid IP address');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/whitelist', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ip: ip})
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    addDefenseLog(`🚫 Blocked IP: ${ip}`);
+                    input.value = '';
+                    showAlert('success', `IP ${ip} has been blocked successfully`);
+                }
+            } catch (error) {
+                console.error('Error blocking IP:', error);
+                showAlert('danger', 'Error blocking IP: ' + error.message);
+            }
+        }
+
+        async function addToWhitelist() {
+            const input = document.getElementById('whitelistInput');
+            const ip = input.value.trim();
+            
+            if (!ip) {
+                alert('Please enter an IP address');
+                return;
+            }
+            
+            if (!isValidIP(ip)) {
+                alert('Please enter a valid IP address');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/whitelist', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ip: ip})
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    addDefenseLog(`✅ Added to whitelist: ${ip}`);
+                    input.value = '';
+                    showAlert('success', `IP ${ip} has been added to whitelist`);
+                }
+            } catch (error) {
+                console.error('Error adding to whitelist:', error);
+                showAlert('danger', 'Error adding to whitelist: ' + error.message);
+            }
+        }
+
+        async function cleanupRules() {
+            if (confirm('Are you sure you want to cleanup all firewall rules? This will remove all blocked IPs and quarantined ports.')) {
+                addDefenseLog('🧹 Cleaning up all firewall rules...');
+                try {
+                    const response = await fetch('/api/cleanup', {
+                        method: 'POST'
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        addDefenseLog('✅ Cleanup completed successfully');
+                        showAlert('success', 'All firewall rules have been cleaned up');
+                    }
+                } catch (error) {
+                    console.error('Error cleaning up rules:', error);
+                    showAlert('danger', 'Error cleaning up rules: ' + error.message);
+                }
+            }
+        }
+
+        async function quarantinePort(port, protocol) {
+            if (confirm(`Are you sure you want to quarantine port ${port}/${protocol}?`)) {
+                try {
+                    const response = await fetch(`/api/kill-process/${port}`, {
+                        method: 'POST'
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        addDefenseLog(`🔒 Quarantined port: ${port}/${protocol}`);
+                        showAlert('warning', `Port ${port}/${protocol} has been quarantined`);
+                        fetchRealData(); // Refresh data
+                    }
+                } catch (error) {
+                    console.error('Error quarantining port:', error);
+                    showAlert('danger', 'Error quarantining port: ' + error.message);
+                }
+            }
+        }
+
+        async function blockConnectionIP(ip) {
+            if (confirm(`Are you sure you want to block IP ${ip}?`)) {
+                try {
+                    const response = await fetch('/api/whitelist', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ip: ip})
+                    });
+                    
+                    const result = await response.json();
+                    if (result.success) {
+                        addDefenseLog(`🚫 Blocked malicious IP: ${ip}`);
+                        showAlert('success', `Malicious IP ${ip} has been blocked`);
+                        fetchRealData(); // Refresh data
+                    }
+                } catch (error) {
+                    console.error('Error blocking IP:', error);
+                    showAlert('danger', 'Error blocking IP: ' + error.message);
+                }
+            }
+        }
+
+        // Utility functions
+        function isValidIP(ip) {
+            const regex = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+            return regex.test(ip);
+        }
+
+        function addDefenseLog(message) {
+            const logContainer = document.getElementById('defenseLog');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.innerHTML = `<span class="timestamp">[${timestamp}]</span> ${message}`;
+            
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            // Keep only last 50 entries
+            while (logContainer.children.length > 50) {
+                logContainer.removeChild(logContainer.firstChild);
+            }
+        }
+
+        function showAlert(type, message) {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `
+                <strong>${type === 'success' ? 'Success!' : type === 'warning' ? 'Warning!' : 'Error!'}</strong>
+                ${message}
+            `;
+            
+            document.querySelector('.main-container').insertBefore(alert, document.querySelector('.stats-grid'));
+            
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.parentNode.removeChild(alert);
+                }
+            }, 5000);
+        }
+
+        // Initialize the application
+        function initializeApp() {
+            console.log('PortGuard Real Data Monitor Initialized');
+            addDefenseLog('🛡️ PortGuard real-time monitoring system initialized');
+            addDefenseLog('📡 Ready to begin real-time network monitoring');
+            
+            setTimeout(() => {
+                if (!isMonitoring) {
+                    addDefenseLog('💡 Click "Start Monitoring" to begin real-time monitoring');
+                }
+            }, 2000);
+        }
+
+        // Auto-start initialization when page loads
+        document.addEventListener('DOMContentLoaded', initializeApp);
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (isMonitoring) {
+                stopMonitoring();
+            }
+        });
+    </script>
+</body>
+</html>

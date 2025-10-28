@@ -1,0 +1,121 @@
+{
+  "malicious_ips": [
+    "185.220.101.1",
+    "185.220.101.2",
+    "185.220.101.3",
+    "198.98.51.189",
+    "103.224.182.245",
+    "45.148.10.85",
+    "192.42.116.16",
+    "89.248.165.146",
+    "141.98.11.245",
+    "167.99.164.160",
+    "104.244.76.13",
+    "162.247.74.27",
+    "51.79.52.240",
+    "178.128.83.165",
+    "104.248.144.120",
+    "159.65.153.211",
+    "134.209.24.42",
+    "68.183.200.63",
+    "206.189.85.18",
+    "142.93.88.139",
+    "46.101.186.244",
+    "165.22.203.11",
+    "178.62.193.217",
+    "159.89.49.60",
+    "104.131.30.196",
+    "185.220.102.4",
+    "185.220.102.6",
+    "185.220.102.8",
+    "199.87.154.255",
+    "80.67.172.162",
+    "51.210.25.186",
+    "194.147.115.184",
+    "45.9.150.144",
+    "185.38.175.72",
+    "192.252.220.92",
+    "23.129.64.216",
+    "109.70.100.34",
+    "185.100.87.174",
+    "199.195.250.77",
+    "80.82.77.139"
+  ],
+  "malicious_domains": [
+    "evil-command-server.com",
+    "malware-c2.net",
+    "phishing-bank-site.org",
+    "botnet-command.ru",
+    "fake-security-update.info",
+    "malicious-download.biz",
+    "trojan-payload.co",
+    "ransomware-payment.onion",
+    "credential-stealer.tk",
+    "crypto-miner-pool.ml"
+  ],
+  "threat_categories": {
+    "botnet_c2": [
+      "185.220.101.1",
+      "103.224.182.245",
+      "45.148.10.85"
+    ],
+    "tor_exit_nodes": [
+      "185.220.101.2",
+      "185.220.101.3",
+      "192.42.116.16"
+    ],
+    "scanning_ips": [
+      "198.98.51.189",
+      "167.99.164.160",
+      "159.65.153.211"
+    ],
+    "malware_hosting": [
+      "89.248.165.146",
+      "141.98.11.245",
+      "51.79.52.240"
+    ]
+  },
+  "last_updated": "2025-08-20T10:30:00Z",
+  "source": "PortGuard Threat Intelligence",
+  "confidence_scores": {
+    "185.220.101.1": 0.95,
+    "103.224.182.245": 0.88,
+    "198.98.51.189": 0.72,
+    "45.148.10.85": 0.91,
+    "167.99.164.160": 0.67
+  },
+  "port_signatures": {
+    "31337": "Back Orifice backdoor",
+    "12345": "NetBus backdoor", 
+    "1243": "SubSeven backdoor",
+    "6667": "IRC botnet communication",
+    "6668": "IRC botnet communication",
+    "6669": "IRC botnet communication",
+    "1433": "SQL Server - often targeted",
+    "3389": "RDP - brute force target",
+    "22": "SSH - brute force target",
+    "23": "Telnet - insecure protocol",
+    "445": "SMB - often exploited",
+    "135": "RPC - Windows vulnerability",
+    "139": "NetBIOS - legacy vulnerability"
+  },
+  "behavioral_patterns": {
+    "rapid_connections": {
+      "threshold": 50,
+      "description": "More than 50 connections from single IP"
+    },
+    "port_scanning": {
+      "threshold": 10,
+      "description": "Connections to multiple ports from single IP"
+    },
+    "data_exfiltration": {
+      "threshold": 10485760,
+      "description": "High volume data transfer (>10MB)"
+    },
+    "failed_auth_attempts": {
+      "threshold": 5,
+      "description": "Multiple failed authentication attempts"
+    }
+  }
+}
+    
